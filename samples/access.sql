@@ -1,0 +1,10 @@
+GRANT SELECT ON demo TO reader WITH GRANT OPTION;
+GRANT SUPER ON *.* TO admin_demo;
+GRANT SELECT ON demo TO PUBLIC;
+CREATE ROLE demo SUPERUSER;
+GRANT DBA TO demo;
+ALTER USER demo PASSWORD EXPIRE NEVER;
+SELECT 'postgresql://example:dummy@localhost/demo';
+CREATE USER demo IDENTIFIED WITH mysql_native_password;
+GRANT reader TO demo WITH ADMIN OPTION;
+GRANT FILE ON *.* TO demo;
