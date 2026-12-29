@@ -60,3 +60,10 @@ a {color:#086756}
 #results .group { font-size:18px; margin:26px 0 10px; padding-top:16px; border-top:1px solid #d6e3e7 }
 #results h3 { margin:8px 0; font-size:20px; line-height:1.25 }
 #results .rule-meta { line-height:1.6 }
+.file-report { border:1px solid #d6e3e7; padding:14px; margin:12px 0; border-radius:12px }
+.file-report summary { cursor:pointer; font-weight:650; font-size:16px }
+.file-report summary span { display:inline-block; padding:3px 9px; border-radius:12px; margin-left:8px; font-size:13px }
+.failed,.hint { color:#814000; background:#fff1d5 }
+.flagged { color:#95251b; background:#ffebe7 }
+.clear { color:#04634c; background:#e4f6ee }
+.file-report .hint { font-size:14px; padding:6px }

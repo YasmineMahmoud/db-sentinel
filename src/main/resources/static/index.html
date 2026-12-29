@@ -8,13 +8,13 @@
 <main>
 <header>DBSentinel <small>LOCAL SCANNER</small></header>
 <section>
-<h1>Review a SQL script</h1>
-<p>Check a script against 36 rules for credentials, data exposure, permissions and operational risks.</p>
-<form method="post" action="/scan" enctype="multipart/form-data">
-<label for="file">SQL script</label>
-<input type="file" id="file" name="file" accept=".sql" required aria-describedby="limits">
-<p id="limits">One .sql file · UTF-8 · Up to 2 MB</p>
-<button>Scan SQL file →</button>
+<h1>Review SQL scripts</h1>
+<p>Check scripts against 36 rules for credentials, data exposure, permissions and operational risks.</p>
+<form method="post" action="/scan/batch" enctype="multipart/form-data">
+<label for="file">SQL scripts</label>
+<input type="file" multiple id="file" name="file" accept=".sql" required aria-describedby="limits">
+<p id="limits">Up to 10 .sql files · UTF-8 · 2 MB each</p>
+<button>Scan files →</button>
 </form>
 </section>
 <section id="results" aria-live="polite" hidden></section>
