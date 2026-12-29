@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DBSentinel | SQL review</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script>
+<main>
+<header>DBSentinel <small>LOCAL SCANNER</small></header>
+<section>
+<h1>Review a SQL script</h1>
+<p>Check a script against 36 rules for credentials, data exposure, permissions and operational risks.</p>
+<form method="post" action="/scan" enctype="multipart/form-data">
+<label for="file">SQL script</label>
+<input type="file" id="file" name="file" accept=".sql" required aria-describedby="limits">
+<p id="limits">One .sql file · UTF-8 · Up to 2 MB</p>
+<button>Scan SQL file →</button>
+</form>
+</section>
+<section id="results" aria-live="polite" hidden></section>
+<footer>Static analysis only. DBSentinel never runs your SQL.</footer>
+</main></html>

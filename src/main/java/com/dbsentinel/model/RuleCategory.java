@@ -1,0 +1,5 @@
+package com.dbsentinel.model;
+
+public enum RuleCategory {
+    SECURITY_WEAKNESS, SECURITY_MISCONFIGURATION, DATA_INTEGRITY, OPERATIONAL_RISK, SECURITY_INDICATOR
+}
