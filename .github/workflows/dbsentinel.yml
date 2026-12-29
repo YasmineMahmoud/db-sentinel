@@ -1,0 +1,69 @@
+name: DBSentinel CI and delivery
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Build, tests and SQL gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build and run tests
+        run: mvn --batch-mode --no-transfer-progress clean verify
+      - name: Check frontend syntax
+        run: node --check src/main/resources/static/app.js
+      - name: Apply SQL policy
+        run: java -jar target/db-sentinel-web-*.jar --scan-dir=sql --fail-on=HIGH --strict=true
+      - name: Deliver verified JAR and checksum
+        if: github.event_name != 'pull_request'
+        run: |
+          mkdir dist
+          cp target/db-sentinel-web-*.jar dist/
+          cd dist
+          sha256sum *.jar > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: github.event_name != 'pull_request'
+        with:
+          name: dbsentinel-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish tagged release
+    needs: verify
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Publish the verified version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          gh run download "$GITHUB_RUN_ID" -n "dbsentinel-$GITHUB_SHA" -D dist
+          cd dist
+          sha256sum -c SHA256SUMS
+          test -f "db-sentinel-web-${TAG#v}.jar"
+          gh release create "$TAG" --verify-tag --generate-notes "db-sentinel-web-${TAG#v}.jar" SHA256SUMS

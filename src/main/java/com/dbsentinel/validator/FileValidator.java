@@ -23,7 +23,12 @@ public class FileValidator {
             throw new IllegalArgumentException("Choose a .sql file.");
         }
         name = name.substring(1 + Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')));
-        String sql = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(file.getBytes())).toString();
+        return decode(name, file.getBytes());
+    }
+
+    public SqlScript decode(String name, byte[] bytes) throws IOException {
+        if (bytes.length > 2097152) throw new MaxUploadSizeExceededException(2097152);
+        String sql = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
         if (sql.startsWith("\uFEFF")) sql = sql.substring(1);
         if (sql.isBlank() || sql.indexOf(0) >= 0) {
             throw new IllegalArgumentException("Choose a non-empty UTF-8 SQL script.");

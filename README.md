@@ -1,6 +1,34 @@
 # DBSentinel Web
 
-Local review of one UTF-8 .sql file (up to 2 MB). Plain JavaScript submits the form to POST /scan using FormData. Spring Boot returns JSON. The page renders findings with textContent. Enable JavaScript in your browser. No frontend build step is required.
+Review up to 10 UTF-8 .sql scripts together (2 MB each, 21 MB request limit). Plain JavaScript sends repeated file fields to POST /scan/batch using FormData. Spring Boot returns JSON. The page renders findings with textContent. Enable JavaScript in your browser. No frontend build step is required.
+
+## Batch review
+
+Select multiple files with Ctrl or Shift. Open each row to review grouped findings, severity, confidence and line numbers. Files retain their order even when names repeat. Invalid SQL, unsupported syntax and unreadable files have individual errors. Failed files are excluded from the totals. A request that exceeds upload limits can be rejected as a whole. The single-file POST /scan API remains compatible.
+
+With the app running, try this in Git Bash. Expect two successful files, one failure and one finding.
+
+~~~bash
+curl -s -F "file=@samples/filtered.sql" -F "file=@samples/risk.sql" -F "file=@samples/invalid.sql" http://127.0.0.1:8080/scan/batch
+~~~
+
+## CI and continuous delivery
+
+The workflow in .github/workflows/dbsentinel.yml runs on branch pushes, pull requests, version tags and manual dispatch. It uses Java 21, Maven verification, a JavaScript syntax check and a headless SQL quality gate using the same scanner. No database or server is required. Never commit confidential scripts to a public repository.
+
+Place reviewed migration files in sql/ or its subdirectories. Initially sql/smoke.sql is only a smoke check. Replace it with real, shareable migrations when available. The gate excludes intentionally risky samples by scanning only sql/. To scan another location, change --scan-dir in the workflow.
+
+~~~bash
+mvn clean verify
+java -jar target/db-sentinel-web-0.6.0.jar --scan-dir=sql --fail-on=HIGH --strict=true
+echo $?
+~~~
+
+Exit 0 passes. Exit 1 means at least one finding meets or exceeds the threshold. Exit 2 means incomplete coverage, unreadable input, symbolic links, no SQL files or invalid settings. An incomplete run takes precedence. Threshold options are CRITICAL, HIGH, MEDIUM, LOW and INFO. Strict mode blocks token-only statements, even benign ones. Without strict mode these produce a warning. The gate prints filenames, lines, rule IDs, severity and titles. It never executes SQL.
+
+After pushing, inspect the Actions tab. To enforce the gate before merging, require the **Build, tests and SQL gate** check on main in repository rules. Protect the workflow and restrict release tag creation to maintainers. A workflow failure alone does not enforce branch protection.
+
+Successful non-PR runs deliver the executable JAR and SHA256SUMS as a workflow artifact for 14 days. After merging to main, pushing a version tag matching the Maven version (for example v0.6.0) publishes a GitHub Release with that verified artifact. This needs Actions enabled and a release job allowed to write repository contents. No release is created by a normal branch push. Deployment to a running QA server is outside this workflow.
 
 ## Build and run
 
@@ -10,7 +38,7 @@ Use JDK 21 and Maven 3.9+. Maven needs access to Maven Central on first build. F
 java -version
 mvn -version
 mvn clean package
-java -jar target/db-sentinel-web-0.5.0.jar
+java -jar target/db-sentinel-web-0.6.0.jar
 ~~~
 
 Open http://127.0.0.1:8080 and choose a sample. Stop with Ctrl+C before rebuilding on Windows. For tests alone run mvn test.
@@ -77,14 +105,14 @@ Spring injects each SecurityRule component into RuleEngine. Each check emits at 
 | SQL-035 | Broad grant on sensitive table | HIGH | SECURITY_MISCONFIGURATION |
 | SQL-037 | Potential sensitive exposure through view | HIGH | SECURITY_INDICATOR |
 
-## Security review in v0.5.0
+## Security review
 
 The UI groups matches by category. Each finding includes a confidence level for the pattern match, separate from impact severity. This is a rule author estimate, not a calibrated probability. The API reports the filename, counts and finding metadata. It omits SQL and matched values. Avoid putting secrets in filenames.
 
 Edit the four dbsentinel properties in src/main/resources/application.properties and rebuild, or override them when launching the JAR. Use comma-separated, unqualified, case-insensitive names. Each property replaces its default list.
 
 ~~~powershell
-java -jar target/db-sentinel-web-0.5.0.jar --dbsentinel.sensitive-tables=customers,members --dbsentinel.sensitive-columns=member_code,ssn
+java -jar target/db-sentinel-web-0.6.0.jar --dbsentinel.sensitive-tables=customers,members --dbsentinel.sensitive-columns=member_code,ssn
 ~~~
 
 - SQL-031 checks selected GitHub, Stripe and Bearer patterns in quoted literals, configured token assignments and explicit INSERT columns. SQL-032 checks paired private key markers. Neither verifies that a secret works.
